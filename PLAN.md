@@ -711,9 +711,37 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
      at 16, ~7.5 h at 48; Bulk ~30 / 16 / 6.7 h. One job per sample is
      enough at 16-48 CPUs (no read splitting); 48 CPUs cost ~25% more SU
      than 16 but finish 2.4x sooner.
-   - Follow-up: MATAM_FILTER gets its own resources in MarkerMAG-nf (CPUs,
-     walltime). Still to measure: the work directory's peak disk use (the
-     sampler failed) and recruitment against the 1.6.0 run's 16S reads.
+   - Second run (48 CPUs, after the MarkerMAG-nf naming fixes): mapping
+     333 s (335 s before). The work directory peaked at ~20 MB (sampled every
+     30 s) and the whole jobfs at 6.0 GB, essentially the copied input:
+     SortMeRNA 7 keeps little on disk, so no special scratch space is needed.
+   - Recruitment against the 1.6.0 production run (SortMeRNA 2.1, SILVA
+     138.2 at 99%, all reads mapped at once), same 10 M pairs: fork 6,588
+     pairs, 1.6.0 6,589; 4,752 in both (72%), 1,836 fork only, 1,837 1.6.0
+     only.
+   - **Recruitment check (2026-11-27):** both mates of every pair aligned to
+     the complete SILVA 144 set (`vsearch --usearch_global --id 0.70`), each
+     pair scored by its better mate:
+
+     | Set | Pairs | No hit | >=97% id, >=90% cov | Median id | Bacteria hits |
+     |---|---:|---:|---:|---:|---:|
+     | both | 4,752 | 17.5% | 26.2% | 88.5% | 79.9% |
+     | fork only | 1,836 | 69.4% | 0.2% | 77.6% | 26.6% |
+     | 1.6.0 only | 1,837 | 92.1% | 0.0% | 77.2% | 7.0% |
+
+     The pairs only one version recruits are mostly borderline reads, not
+     clear 16S, and the fork's are more 16S-like than 1.6.0's (31% with a
+     hit vs 8%). The absolute numbers are pessimistic (a novel soil
+     community, and a fast search with `--maxrejects 64`), but every set
+     was scored the same way. Not a concern for switching to the fork.
+     Job `bench/recruit_check.pbs` + `bench/recruit_summary.py`; results in
+     `/scratch/u71/$USER/matam_raw/recruit_check/`.
+   - **MarkerMAG-nf (2026-11-27):** MATAM_FILTER has its own label,
+     `process_matam_filter`: `--matam_filter_threads` CPUs (default 16) and a
+     48 h walltime (Gadi's normal-queue maximum; ~18 h expected for Heavy,
+     with room for the 1.4-1.7x node variation seen in production). Memory
+     as the other MATAM jobs. MATAM_MAP_16S and the assemblies keep
+     `process_matam`.
    - Found on the way: MarkerMAG-nf's filter wrapper, and MarkerMAG's
      linking and copy-number steps, did not recognise `.1`/`.2` mate names
      (MarkerMAG's own naming): the wrapper stopped, and linking would have
