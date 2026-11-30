@@ -766,13 +766,19 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
      length-filtered ones, and `-aln_len` 50 (its default) instead of 45.
      14 of 20 linked 16S agree within ~5%; Heavy MAG 164 differs 1.96 vs
      9.11 copies, Bulk 626 1.11 vs 1.67, 164 1.24 vs 0.81, 269 2.74 vs
-     2.00. The two also differ in `-ignore_lowest_pct`/`-ignore_highest_pct`
-     defaults (link 45/5, get_cp_num 25/25): MarkerMAG's own defaults
-     disagree. Fixed (option A): LINK_16S always runs with `-skip_cn`;
+     2.00. Fixed (option A): LINK_16S always runs with `-skip_cn`;
      GET_CP_NUM (unless `--skip_cp_num`) gets link's length-filtered 16S,
      link's reads-to-16S SAM, `--mismatch`, `--aln_len`, `--subsample_pct`
-     and new `--ignore_lowest_pct 45` / `--ignore_highest_pct 5` (link's
-     defaults). A copy-number failure no longer costs the linking.
+     and new `--ignore_lowest_pct` / `--ignore_highest_pct` (25/25). A
+     copy-number failure no longer costs the linking.
+   - MarkerMAG's real option defaults are in `bin/MarkerMAG` (link and
+     get_cp_num differ only in `-aln_len`, 45 vs 50); the `__main__`
+     parsers at the bottom of `link_16s.py`/`get_cp_num.py` are unused and
+     show other values (link `-ignore_lowest_pct 45 -ignore_highest_pct
+     5`). Checked by running GET_CP_NUM as wired on Heavy's slice: with
+     45/5 the 16S coverages came out 10-20% higher than link's own run.
+   - get_cp_num gives each read that maps to several 16S to one of them at
+     random (unseeded), so copy numbers vary somewhat from run to run.
    - High copy numbers (Heavy 457: 100, 273: 59; Bulk 643: 58) come with
      MAG depths < 3x in the slice and 99%-clustered 16S.
    - Setup: a full run from raw reads would take days, so the first 50 M
