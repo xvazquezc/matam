@@ -373,3 +373,22 @@ def test_require_reports_a_missing_fasta(tmp_path):
     with pytest.raises(sortmerna_index.IndexMissingError, match='does not exist'):
         sortmerna_index.prebuilt(SORTMERNA, str(tmp_path / 'db.complete.fasta'),
                                  str(tmp_path / 'db.complete.smr' / 'idx'), 'complete ref db')
+
+
+@pytest.mark.parametrize('script, reason', [
+    ('#!/bin/sh\nkill -ILL $$\n', 'killed by SIGILL (illegal instruction)'),
+    ('#!/bin/sh\nkill -SEGV $$\n', 'killed by SIGSEGV'),
+    ('#!/bin/sh\necho something else\n', "its output had no version: 'something else'"),
+])
+def test_a_sortmerna_that_gives_no_version_is_reported_as_such(db, tmp_path, script, reason):
+    """A SortMeRNA build that crashes (e.g. AVX-512 code on a Broadwell node)
+    used to be reported as 'built with SortMeRNA 7.1.0, this is SortMeRNA None'."""
+    ref, idx_dir = db
+    built(ref, idx_dir)
+    fake = tmp_path / 'sortmerna'
+    fake.write_text(script)
+    fake.chmod(0o755)
+    ok, why = sortmerna_index.check(str(idx_dir), str(ref), str(fake), PARAMS)
+    assert not ok
+    assert why.startswith('{} --version gave no version: '.format(fake))
+    assert reason in why

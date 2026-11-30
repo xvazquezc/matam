@@ -751,6 +751,31 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
    - Script: scratchpad `bench/raw_filter.pbs`; results in
      `/scratch/u71/$USER/matam_raw/results/`.
 
+11. **In progress (2026-11-30): MarkerMAG-nf slice run on Gadi.** A full
+    run from raw reads would take days, so the first 50 M pairs of Bulk and
+    Heavy go through the whole pipeline (fork, SILVA 144 NR99 at 99%,
+    `/scratch/u71/$USER/markermag_slice/`). The question is whether the
+    pipeline finishes at all; MarkerMAG 1.6.0 runs never did.
+   - Done so far, per sample: MATAM_FILTER 1 h 10 min at 16 CPUs (94% CPU
+     efficiency); 7 assemblies 1-11 min each, peak ~15 GB; combining,
+     clustering and polishing take seconds. Polished 16S: Bulk 277, Heavy 66.
+   - Three bugs found and fixed so far:
+     - SortMeRNA 7.1.0 (conda-forge) needs AVX-512: MATAM jobs go to
+       `normal` (see the AVX-512 note below).
+     - barrnap 0.9/nhmmer guessed "protein" from a telomere-repeat first
+       contig and failed; MarkerMAG ignored it, so Bulk polishing kept no 16S.
+       barrnap failures now stop the run, the alphabet error is worked
+       around, and barrnap is pinned to 0.9 (1.x is a different tool).
+     - The copy-number step got the original FASTQ reads (link passes them
+       in `args`, though its logged command names the FASTA copies) and ran
+       bowtie2 with `-f`; bowtie2 aborted, MarkerMAG ignored it, and the run
+       ended in `KeyError: 60` (empty GC bias table) after 1 h 12 min of
+       linking. Link now passes its FASTA copies, get_cp_num picks `-f`/`-q`
+       from the reads' content, and a failed bowtie2 stops the run.
+   - Before the copy-number step failed, Heavy linking (1 h 12 min at 16
+     CPUs) linked 4 of its 66 16S to 4 MAGs, all in round 1, with 10-84
+     read pairs per link.
+
 ## Note on conda-forge vs bioconda AVX-512
 
 Verified with `objdump -d | grep -c "zmm\|evex"` across environments:
@@ -761,9 +786,19 @@ Verified with `objdump -d | grep -c "zmm\|evex"` across environments:
 | conda-forge `7.0.0=py314hd80a2e3_0` | 0 | OK |
 | conda-forge `7.0.0=py312h8ced662_0` | 0 | OK |
 
-conda-forge sortmerna >=5.0 contains no AVX-512 instructions.
+The conda-forge 7.0.0 builds above contain no AVX-512 instructions.
 bioconda `4.3.7=hdbdd923_1` does and crashes on AVX2-only hardware.
-Always use the conda-forge channel for sortmerna >=5.0.
+
+**Correction (2026-11-30):** conda-forge `7.1.0=py314hd80a2e3_0`, the build
+in `environment.yml` today, does contain AVX-512 (2,195 `zmm` instructions)
+and dies with "Illegal instruction" on Gadi's `normalbw` (Broadwell) nodes;
+it runs on `normal` (Cascade Lake). No other tool of the MarkerMAG-nf env
+(bowtie2, SPAdes, vsearch, samtools, SGA, barrnap, HMMER, BLAST,
+ovgraphbuild, componentsearch) contains any. So every MATAM job (they all
+run SortMeRNA) needs an AVX-512 node; MarkerMAG-nf's Gadi config sends the
+`process_matam*` labels to `normal`. MATAM used to report the crash as
+"the index was built with SortMeRNA 7.1.0, this is SortMeRNA None"; it now
+says that `sortmerna --version` was killed by SIGILL and why.
 
 ---
 

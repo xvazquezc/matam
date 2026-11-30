@@ -61,6 +61,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import tempfile
 
@@ -87,6 +88,7 @@ NO_RECORD = 'the index has no MATAM index record ({})'.format(RECORD_NAME)
 # -m of the indexes built by MATAM before index records (SortMeRNA's default).
 LEGACY_MEMORY_MB = 3072
 _version_cache = {}
+_version_problems = {}
 
 
 class IndexBuildError(Exception):
@@ -136,17 +138,48 @@ def db_params(smr_dir):
     return params
 
 
+def _run_failure(returncode):
+    """Why a command that printed no version failed, or None if it exited normally."""
+    signal_number = -returncode if returncode < 0 else returncode - 128 if returncode > 128 else None
+    if signal_number is None:
+        return None
+    try:
+        name = signal.Signals(signal_number).name
+    except ValueError:
+        name = 'signal {}'.format(signal_number)
+    reason = 'it was killed by {}'.format(name)
+    if signal_number == signal.SIGILL:
+        reason += (' (illegal instruction): this SortMeRNA build uses CPU instructions this '
+                   'machine lacks, e.g. AVX-512 on an AVX2-only node; run on a node with them, '
+                   'or use a build without them')
+    return reason
+
+
 def sortmerna_version(sortmerna_bin):
-    """The SortMeRNA version string (e.g. '7.1.0'), or None if unknown."""
+    """The SortMeRNA version string (e.g. '7.1.0'), or None if unknown
+    (sortmerna_version_problem says why)."""
     if sortmerna_bin not in _version_cache:
+        problem = None
         try:
-            output = subprocess.run([sortmerna_bin, '--version'], stdout=subprocess.PIPE,
-                                    stderr=subprocess.STDOUT, universal_newlines=True).stdout
-        except OSError:
+            completed = subprocess.run([sortmerna_bin, '--version'], stdout=subprocess.PIPE,
+                                       stderr=subprocess.STDOUT, universal_newlines=True)
+            output = completed.stdout
+            problem = _run_failure(completed.returncode)
+        except OSError as error:
             output = ''
+            problem = 'it could not be run ({})'.format(error)
         match = re.search(r'SortMeRNA version (\S+)', output)
         _version_cache[sortmerna_bin] = match.group(1) if match else None
+        if not match:
+            _version_problems[sortmerna_bin] = problem or 'its output had no version: {!r}'.format(
+                output.strip()[-200:])
     return _version_cache[sortmerna_bin]
+
+
+def sortmerna_version_problem(sortmerna_bin):
+    """Why `sortmerna --version` gave no version (None if it did)."""
+    sortmerna_version(sortmerna_bin)
+    return _version_problems.get(sortmerna_bin)
 
 
 def sha256sum(path):
@@ -206,6 +239,9 @@ def check(idx_dir, ref_fasta, sortmerna_bin, params):
         if not os.path.isfile(path) or os.path.getsize(path) != entry['size']:
             return False, 'the index is incomplete ({} missing or truncated)'.format(entry['name'])
     version = sortmerna_version(sortmerna_bin)
+    if version is None:
+        return False, '{} --version gave no version: {}'.format(
+            sortmerna_bin, sortmerna_version_problem(sortmerna_bin))
     if record.get('sortmerna_version') != version:
         return False, 'the index was built with SortMeRNA {}, this is SortMeRNA {}'.format(
             record.get('sortmerna_version'), version)
