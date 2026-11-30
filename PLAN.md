@@ -782,6 +782,15 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
        reads (as large as the reads) are deleted when done, unless `-tmp`.
        LINK_16S publishes its whole working folder, so they ended up in
        the results too.
+   - Short 16S: link keeps 16S of at least `-min_16s_len` (1200) bp, 18 of
+     Heavy's 66 polished 16S and 56 of Bulk's 277. Placed on barrnap's 16S
+     model, about two thirds of the short ones (Heavy 32/48, Bulk 149/221)
+     reach one end of the gene (within 150 bp) and could link from that
+     side; none reach both; the rest are middle pieces, which cannot link.
+     Every linked 16S is near full length. Link now saves all the 16S
+     before the length filter (`<prefix>_polished_all.fasta` or
+     `_unpolished_all.fasta`, next to the filtered file) and reports how
+     many passed; when none pass it stops with an error (it exited 0).
    - Before the copy-number step failed, Heavy linking (1 h 12 min at 16
      CPUs) linked 4 of its 66 16S to 4 MAGs, all in round 1, with 10-84
      read pairs per link.
