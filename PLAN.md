@@ -772,6 +772,16 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
        ended in `KeyError: 60` (empty GC bias table) after 1 h 12 min of
        linking. Link now passes its FASTA copies, get_cp_num picks `-f`/`-q`
        from the reads' content, and a failed bowtie2 stops the run.
+     - With that fixed, the copy-number step was killed at 64 GB (and
+       would have been at 128 GB): `samtools depth -a` writes a line per
+       base of all 289 MAGs (1.1 Gbp, a 35.6 GB file), and MarkerMAG loaded
+       it all into nested dicts, though only the MAGs with a linked 16S are
+       used (4 for Heavy). It now keeps only those; each GC-bias pool task
+       gets only its MAG's contigs (it was sent all 1.1 GB of them); the
+       depth file, the reads-to-MAGs SAM and link's FASTA copies of the
+       reads (as large as the reads) are deleted when done, unless `-tmp`.
+       LINK_16S publishes its whole working folder, so they ended up in
+       the results too.
    - Before the copy-number step failed, Heavy linking (1 h 12 min at 16
      CPUs) linked 4 of its 66 16S to 4 MAGs, all in round 1, with 10-84
      read pairs per link.
