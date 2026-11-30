@@ -751,15 +751,39 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
    - Script: scratchpad `bench/raw_filter.pbs`; results in
      `/scratch/u71/$USER/matam_raw/results/`.
 
-11. **In progress (2026-11-30): MarkerMAG-nf slice run on Gadi.** A full
-    run from raw reads would take days, so the first 50 M pairs of Bulk and
-    Heavy go through the whole pipeline (fork, SILVA 144 NR99 at 99%,
-    `/scratch/u71/$USER/markermag_slice/`). The question is whether the
-    pipeline finishes at all; MarkerMAG 1.6.0 runs never did.
-   - Done so far, per sample: MATAM_FILTER 1 h 10 min at 16 CPUs (94% CPU
+11. **Done (2026-11-30): MarkerMAG-nf slice run on Gadi; the pipeline
+    completes.**
+   - Result: both samples ran end to end (head job 185576592, exit 0).
+     LINK_16S Heavy 1 h 20 min, peak 11.7 GB, 4 links; Bulk 1 h 40 min,
+     14.6 GB, 16 links (16 CPUs, normalbw). GET_CP_NUM 32 / 37 min, ~17 GB.
+     Bulk LINK_16S steps (50 M pairs): FASTQ to FASTA ~8 min, reads to 16S
+     2.6 min, read extraction 3.5 min, extracted reads to MAGs 22 min,
+     reads to unlinked contig ends 14 min, SPAdes 8 min, copy number
+     27 min (16 of it mapping the 25% subsample to the MAGs).
+   - Copy number runs twice: inside LINK_16S (as `MarkerMAG link` does)
+     and again as GET_CP_NUM, whose results the workflow emits.
+     GET_CP_NUM is given the 66/277 polished 16S instead of link's 18/56
+     length-filtered ones, and `-aln_len` 50 (its default) instead of 45.
+     14 of 20 linked 16S agree within ~5%; Heavy MAG 164 differs 1.96 vs
+     9.11 copies, Bulk 626 1.11 vs 1.67, 164 1.24 vs 0.81, 269 2.74 vs
+     2.00. The two also differ in `-ignore_lowest_pct`/`-ignore_highest_pct`
+     defaults (link 45/5, get_cp_num 25/25): MarkerMAG's own defaults
+     disagree. Fixed (option A): LINK_16S always runs with `-skip_cn`;
+     GET_CP_NUM (unless `--skip_cp_num`) gets link's length-filtered 16S,
+     link's reads-to-16S SAM, `--mismatch`, `--aln_len`, `--subsample_pct`
+     and new `--ignore_lowest_pct 45` / `--ignore_highest_pct 5` (link's
+     defaults). A copy-number failure no longer costs the linking.
+   - High copy numbers (Heavy 457: 100, 273: 59; Bulk 643: 58) come with
+     MAG depths < 3x in the slice and 99%-clustered 16S.
+   - Setup: a full run from raw reads would take days, so the first 50 M
+     pairs of Bulk and Heavy went through the whole pipeline (fork, SILVA
+     144 NR99 at 99%, `/scratch/u71/$USER/markermag_slice/`). The question
+     was whether the pipeline finishes at all; MarkerMAG 1.6.0 runs never
+     did.
+   - Per sample: MATAM_FILTER 1 h 10 min at 16 CPUs (94% CPU
      efficiency); 7 assemblies 1-11 min each, peak ~15 GB; combining,
      clustering and polishing take seconds. Polished 16S: Bulk 277, Heavy 66.
-   - Three bugs found and fixed so far:
+   - Bugs found and fixed:
      - SortMeRNA 7.1.0 (conda-forge) needs AVX-512: MATAM jobs go to
        `normal` (see the AVX-512 note below).
      - barrnap 0.9/nhmmer guessed "protein" from a telomere-repeat first
