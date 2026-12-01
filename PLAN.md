@@ -790,6 +790,58 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
      `prod/cp_check.pbs`, `prod/cp_check_bulk.pbs`.
    - High copy numbers (Heavy 457: 100, 273: 59; Bulk 643: 58) come with
      MAG depths < 3x in the slice and 99%-clustered 16S.
+   - Before the full run: get_cp_num subsampled the reads with `seqtk
+     sample <reads> <count>`, which keeps every sampled read in memory
+     (reservoir): 25% of Heavy is ~190 M reads per mate, two at once, far
+     over 64 GB. Now a fraction (`seqtk sample -s100 <reads> 0.25`,
+     streaming; same seed for both mates keeps the pairs), and no `wc -l`
+     over the 236 GB files. LINK_16S's reads-to-16S SAM (input of
+     GET_CP_NUM, ~10 GB per full sample) is not published.
+   - Streaming MAG depth tested (2026-12-01, Heavy slice, 4 linked MAGs;
+     prototype `stream_filter.py` in the scratchpad `stream/`): `bowtie2 |
+     mismatch + pair filter (one pair held) | keep linked-MAG alignments |
+     samtools sort -u | samtools depth -a`. Same depths as get_cp_num's file
+     path, byte for byte (11.06 M positions, 25% subset). Per step, all 50 M
+     pairs (bowtie2 alone 608 s, 1.5 GB; 1.1 Gbp index build ~13 min):
+
+     | Step | File path | Stream |
+     |---|---|---|
+     | mismatch filter | 142 s, 0.08 GB | 183 s, 0.08 GB (runs while bowtie2 maps) |
+     | pair filter | 136 s, 4.65 GB (dict of read names) | in the filter |
+     | samtools sort | 21 s, 9.5 GB (all alignments) | 0.34 GB (831 k linked) |
+     | samtools depth -a | 126 s, 35 GB file | 0.01 GB, 357 MB file |
+     | read the depths | 267 s, 0.9 GB | 12 s, 0.9 GB |
+     | disk | SAM 12 GB + filtered 11 + both 9.9 + sorted 9.9 + depth 35 | none |
+
+     All reads streamed straight from bowtie2: 10 min 22 s wall. Mean depth
+     25%x4 vs 100%: MAG 164 40.68/40.64, 821 5.42/5.41, 457 0.611/0.621,
+     273 0.529/0.499. bowtie2 `--no-unal` writes no unaligned mate (0 pairs
+     kept with one), so the "both mapped" filter does what it says.
+   - Done (2026-12-01): get_cp_num streams the reads-to-MAG alignments
+     (`stream_mag_depth`: bowtie2 | `filter_mag_alignments` | samtools sort
+     -u --threads <-t> | samtools depth -a; no thread count or memory
+     hard-coded, as the other samtools sorts); the mismatch test is one function
+     (`passes_mismatch`) shared with `remove_high_mismatch`. MarkerMAG-nf's
+     `--subsample_pct` default is now 100 (all reads for MAG coverage and GC
+     bias; MarkerMAG's own default stays 25). Tests: the filter against the
+     file path on a SAM with every case, and stream_mag_depth against
+     samtools depth of the file path.
+   - Seeded 16S assignment (2026-12-01): reads mapping to several 16S
+     were given to one of them with `random.sample` over a set: unseeded,
+     and a set's order changes between Python processes. MAG 164 (Heavy)
+     sits where MarkerMAG's hard-coded 0.85-1.15 rule on the
+     variable/conserved coverage ratio picks between its linked-16S (158x)
+     and all-16S (~48x) coverage, so its copy number came out 1.96, 1.87,
+     2.0 or 8.9 in different runs (MAG depth the same). Now `pick_one_ref`
+     chooses from the sorted refs with `random.Random(seed, read ID)`: the
+     same choice per read in every run, whatever the order or process.
+     `-seed` (link, get_cp_num; default 42), MarkerMAG-nf `--cp_num_seed`
+     (42). The read subsampling (`seqtk sample -s100`, hard-coded in the
+     original) takes the same `-seed`. No other random call in MarkerMAG.
+   - Full run: `submit_full.sh` queues the head job and two follow-ups
+     (`afterany`); a follow-up resumes only when the head job before it
+     was stopped by the 48 h walltime (expected total ~45-50 h: filter
+     ~18 h, assemblies ~5 h, LINK_16S ~14-16 h, GET_CP_NUM ~8 h).
    - Setup: a full run from raw reads would take days, so the first 50 M
      pairs of Bulk and Heavy went through the whole pipeline (fork, SILVA
      144 NR99 at 99%, `/scratch/u71/$USER/markermag_slice/`). The question
@@ -819,8 +871,8 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
        gets only its MAG's contigs (it was sent all 1.1 GB of them); the
        depth file, the reads-to-MAGs SAM and link's FASTA copies of the
        reads (as large as the reads) are deleted when done, unless `-tmp`.
-       LINK_16S publishes its whole working folder, so they ended up in
-       the results too.
+       They were only in the work directory (on scratch): Nextflow
+       publishes only a task's declared outputs (5 files per sample).
    - Short 16S: link keeps 16S of at least `-min_16s_len` (1200) bp, 18 of
      Heavy's 66 polished 16S and 56 of Bulk's 277. Placed on barrnap's 16S
      model, about two thirds of the short ones (Heavy 32/48, Bulk 149/221)
