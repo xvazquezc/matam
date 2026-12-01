@@ -779,6 +779,15 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
      45/5 the 16S coverages came out 10-20% higher than link's own run.
    - get_cp_num gives each read that maps to several 16S to one of them at
      random (unseeded), so copy numbers vary somewhat from run to run.
+   - Check of the fixed wiring (GET_CP_NUM exactly as MarkerMAG-nf
+     4b30bf7 runs it, on the slice, against link's own copy numbers):
+     Heavy 1.87/8.14/52.8/103 vs 1.96/8.30/58.6/100 (16S coverages
+     identical but one; the 52.8 vs 58.6 is MAG 273 at 0.5x depth). Bulk:
+     15 of 16 within 4%, MAG 270 6.31 vs 5.84. The rest comes from the
+     random 16S choice and from mapping the FASTQ (with qualities) instead
+     of link's FASTA copies. Old wiring vs link for comparison: Bulk 626
+     1.67 vs 1.11, 164 0.81 vs 1.24, 269 2.00 vs 2.74. Jobs: scratchpad
+     `prod/cp_check.pbs`, `prod/cp_check_bulk.pbs`.
    - High copy numbers (Heavy 457: 100, 273: 59; Bulk 643: 58) come with
      MAG depths < 3x in the slice and 99%-clustered 16S.
    - Setup: a full run from raw reads would take days, so the first 50 M
