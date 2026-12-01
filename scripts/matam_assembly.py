@@ -211,6 +211,18 @@ def parse_arguments(argv=None):
                             type = str,
                             help = 'Base directory for SortMeRNA run state. '
                                    'Default is the output directory')
+    # --tmp_dir
+    group_main.add_argument('--tmp_dir',
+                            action = 'store',
+                            metavar = 'TMPDIR',
+                            type = str,
+                            help = 'Directory for the large working files: the '
+                                   'overlap graph, the per-component assemblies '
+                                   '(many small files) and sort\'s temporary '
+                                   'files. On a cluster, point it to node-local '
+                                   'disk (e.g. $PBS_JOBFS, $TMPDIR); one run per '
+                                   'directory. Default is workdir/tmp in the '
+                                   'output directory')
     # -v / --verbose
     group_main.add_argument('-v', '--verbose',
                             action = 'store_true',
@@ -535,6 +547,8 @@ def parse_arguments(argv=None):
         args.out_dir = 'matam_assembly'
     if not args.workdir:
         args.workdir = args.out_dir
+    if not args.tmp_dir:
+        args.tmp_dir = os.path.join(args.out_dir, 'workdir', 'tmp')
 
     # Get absolute path for all arguments
     args.forward = os.path.abspath(args.forward)
@@ -544,6 +558,7 @@ def parse_arguments(argv=None):
         args.read_alignments = os.path.abspath(args.read_alignments)
     args.out_dir = os.path.abspath(args.out_dir)
     args.workdir = os.path.abspath(args.workdir)
+    args.tmp_dir = os.path.abspath(args.tmp_dir)
     if args.true_references:
         args.true_references = os.path.abspath(args.true_references)
     if args.true_ref_taxo:
@@ -646,6 +661,7 @@ def print_intro(args):
     # Main parameters
     cmd_line += '--out_dir {0} '.format(args.out_dir)
     cmd_line += '--workdir {0} '.format(args.workdir)
+    cmd_line += '--tmp_dir {0} '.format(args.tmp_dir)
     cmd_line += '--ref_db {0} '.format(args.ref_db)
     cmd_line += '--forward {0} --reverse {1} '.format(args.forward, args.reverse)
 
@@ -739,7 +755,7 @@ def main():
     workdir = os.path.join(args.out_dir, 'workdir')
 
     try:
-        for directory in (workdir, args.workdir):
+        for directory in (workdir, args.workdir, args.tmp_dir):
             if not os.path.exists(directory):
                 logger.debug('mkdir {0}'.format(directory))
                 os.makedirs(directory)
@@ -754,7 +770,7 @@ def main():
     if not args.filter_only:
         print_intro(args)
 
-    sort_bin = 'sort -T ' + workdir + ' -S ' + str(args.max_memory)
+    sort_bin = 'sort -T ' + args.tmp_dir + ' -S ' + str(args.max_memory)
     sort_bin += 'M --parallel ' + str(args.cpu)
 
     input_fastq_filepath = args.input_fastq
@@ -894,7 +910,8 @@ def main():
     ovgraphbuild_basename += '_o' + str(args.min_overlap_length)
     if args.any_shared_ref:
         ovgraphbuild_basename += '_any'
-    ovgraphbuild_basepath = os.path.join(workdir, ovgraphbuild_basename)
+    # The overlap graph (tens of GB for large samples): in tmp_dir
+    ovgraphbuild_basepath = os.path.join(args.tmp_dir, ovgraphbuild_basename)
 
     ovgraphbuild_asqg_filepath = ovgraphbuild_basepath + '.asqg'
     ovgraphbuild_nodes_csv_filepath = ovgraphbuild_basepath + '.nodes.csv'
@@ -939,7 +956,9 @@ def main():
     # Contigs assembly
     component_read_filepath = componentsearch_basepath + '.component_read.tab'
 
-    contigs_assembly_wkdir = os.path.join(workdir, "components_assembly")
+    # One folder per component, ~25 files each (~0.5 M files for 20 k
+    # components): in tmp_dir
+    contigs_assembly_wkdir = os.path.join(args.tmp_dir, "components_assembly")
 
     contigs_basename = componentsearch_basename + '.'
     contigs_basename += args.assembler + '_by_component'

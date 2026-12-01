@@ -838,6 +838,22 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
      `-seed` (link, get_cp_num; default 42), MarkerMAG-nf `--cp_num_seed`
      (42). The read subsampling (`seqtk sample -s100`, hard-coded in the
      original) takes the same `-seed`. No other random call in MarkerMAG.
+   - **Full run, first attempt (2026-12-01/02):** MATAM_FILTER Bulk 15 h 40
+     min (16 CPUs, 19.9 GB); Bulk assemblies 1-50% 4 min to 1 h 14 min,
+     ~15-16 GB. Bulk 75% and 100% failed on u71's scratch inode limit
+     (727,650): one full-size assembly writes ~25 files per graph
+     component (Bulk 75%: 18,594 components, 447,781 files at the
+     failure: SGA's "Disk quota exceeded", then ovgraphbuild's "could not
+     open CSV chunk fragment" in the 100% task).
+   - Fix (2026-12-02): one folder for large working files, shared by every
+     tool, default `tmp` in each tool's working directory: MATAM
+     `--tmp_dir` (overlap graph, component assemblies, sort's files),
+     MarkerMAG link/get_cp_num `-tmp_dir` (link's FASTA copies of the
+     reads, samtools sort's files, read subsets), MarkerMAG-nf `--tmp_dir`
+     to MATAM_ASSEMBLE, LINK_16S and GET_CP_NUM. On Gadi, `$PBS_JOBFS`
+     with `-l jobfs` per task (200 / 400 / 100 GB). MATAM_FILTER and
+     MATAM_MAP_16S left unchanged: no large working files (~20 MB), and a
+     changed command would make Nextflow rerun the finished filters.
    - Full run: `submit_full.sh` queues the head job and two follow-ups
      (`afterany`); a follow-up resumes only when the head job before it
      was stopped by the 48 h walltime (expected total ~45-50 h: filter

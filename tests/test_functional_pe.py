@@ -65,8 +65,9 @@ def read_fasta(path):
 
 def summarise_run(out_dir, log_text):
     workdir = out_dir / 'workdir'
-    nodes = single(str(workdir / '*.ovgb_*.nodes.csv'))
-    edges = single(str(workdir / '*.ovgb_*.edges.csv'))
+    # The overlap graph is in --tmp_dir (default workdir/tmp)
+    nodes = single(str(workdir / 'tmp' / '*.ovgb_*.nodes.csv'))
+    edges = single(str(workdir / 'tmp' / '*.ovgb_*.edges.csv'))
     components = single(str(workdir / '*.components.csv'))
     with open(nodes) as handle:
         node_header = handle.readline().rstrip('\n').split(';')
@@ -453,6 +454,30 @@ def test_stop_after_scaffolding_gives_the_scaffolds_and_resumes_to_the_abundance
     assert _abundance(final_assembly) == pe_runs['casava']['abundance']
 
 
+def test_tmp_dir_takes_the_large_working_files(pe_workspace, pe_runs, tmp_path):
+    """--tmp_dir (e.g. node-local disk): the overlap graph, the per-component
+    assemblies and sort's files go there; the scaffolds are the same."""
+    base, db = pe_workspace
+    forward, reverse = write_pe_reads(base / 'reads_tmp_dir', 'casava', every=PAIR_SUBSAMPLING, gz=True)
+    out_dir, tmp_dir = base / 'out_tmp_dir', tmp_path / 'node_local'
+    code, log = _matam(forward, reverse, db, out_dir, '--tmp_dir', str(tmp_dir))
+    assert code == 0, log[-4000:]
+    assert _scaffolds(out_dir / 'final_assembly.fa') == pe_runs['casava']['scaffold_sequences']
+    assert list(tmp_dir.glob('*.ovgb_*.edges.csv'))
+    assert not list((out_dir / 'workdir').glob('*.ovgb_*.edges.csv'))
+    assert not (out_dir / 'workdir' / 'tmp').exists()
+
+
+def test_tmp_dir_defaults_to_workdir_tmp(pe_workspace):
+    base, db = pe_workspace
+    forward, reverse = write_pe_reads(base / 'reads_tmp_default', 'casava', every=PAIR_SUBSAMPLING, gz=True)
+    out_dir = base / 'out_tmp_default'
+    code, log = _matam(forward, reverse, db, out_dir)
+    assert code == 0, log[-4000:]
+    assert '--tmp_dir {}'.format(out_dir / 'workdir' / 'tmp') in log
+    assert list((out_dir / 'workdir' / 'tmp').glob('*.ovgb_*.edges.csv'))
+
+
 def test_stop_after_an_early_step_keeps_what_the_next_steps_read(pe_workspace, pe_runs_coverage):
     base, db = pe_workspace
     forward, reverse = write_pe_reads(base / 'reads_stop_early', 'casava', every=PAIR_SUBSAMPLING,
@@ -525,13 +550,13 @@ def test_any_shared_ref_reaches_ovgraphbuild_and_names_the_graph(pe_workspace, t
     assert code == 0, log[-4000:]
     assert re.search(r'CMD: \S*ovgraphbuild .*--any-shared-ref', log)
     assert re.search(r'matam_assembly\.py .*--any_shared_ref ', log)
-    assert list(out_dir.glob('workdir/*_o50_any.edges.csv'))
+    assert list(out_dir.glob('workdir/tmp/*_o50_any.edges.csv'))
 
     code, log = _matam(forward, reverse, db, tmp_path / 'default', '--debug',
                        '--stop_after', 'overlap_graph_building')
     assert code == 0, log[-4000:]
     assert '--any-shared-ref' not in log
-    assert list((tmp_path / 'default').glob('workdir/*_o50.edges.csv'))
+    assert list((tmp_path / 'default').glob('workdir/tmp/*_o50.edges.csv'))
 
 
 def test_input_out_of_step_stops_the_run_before_mapping_without_verbose(pe_workspace, tmp_path):

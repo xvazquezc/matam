@@ -244,6 +244,13 @@ can only add edges, each still checked by aligning the two reads to each other. 
 by default (as in MATAM 1.0-1.6): on real data it added about 1% of edges and gave no
 longer assemblies, but slightly more chimeric scaffolds.
 
+The large working files go to `--tmp_dir` (default `workdir/tmp` in the output
+directory): the overlap graph (tens of GB for large samples), one folder per graph
+component for its assembly (about 25 files each, so about half a million files for
+20,000 components) and `sort`'s temporary files. On a cluster, point it to node-local
+disk (e.g. `--tmp_dir $PBS_JOBFS` or `$TMPDIR`), which does not count towards
+the shared filesystem's file-count quota; use one directory per run.
+
 MATAM requests gzip-compressed SortMeRNA read-mapping reports to reduce
 temporary storage. It automatically accepts SortMeRNA's `.fq` or `.fastq`
 FASTQ naming, with or without a `.gz` suffix.
