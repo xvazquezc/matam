@@ -863,6 +863,30 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
      (`afterany`); a follow-up resumes only when the head job before it
      was stopped by the 48 h walltime (expected total ~45-50 h: filter
      ~18 h, assemblies ~5 h, LINK_16S ~14-16 h, GET_CP_NUM ~8 h).
+   - **Full run, finished (2026-12-03 08:05):** 24 tasks succeeded, 0
+     failed (2 filters cached); the head job finished in 17 h 37 min, the
+     follow-ups exited at once.
+     - MATAM_ASSEMBLE with tmp on jobfs: Heavy 1-100% 2-34 min, Bulk
+       1-100% 2.5 min to 3 h 45 min (75%: 2 h 12 min); peak RSS 15-17 GB
+       (PBS showed 24 GiB, the limit, for the large Bulk tasks: page cache
+       of the jobfs writes); jobfs 30-43 GB of 200 GB.
+     - COMBINE, UCLUST, POLISH: under a minute each. Polished 16S: Heavy
+       490, Bulk 1291; >= 1200 bp: Heavy 113, Bulk 262.
+     - LINK_16S: Heavy 8 h 37 min (19.5 GB), Bulk 10 h 21 min (31.3 GB);
+       read mapping ~1 h 45 min, round 2 (27,862 / 36,950 mini-to-contig
+       linkages) most of the rest. Links: Heavy 31 MAGs (26 Rd1, 5 Rd2),
+       Bulk 58 (47 Rd1, 11 Rd2), one 16S per MAG.
+     - GET_CP_NUM (all reads, streamed): Heavy 2 h 57 min (19.5 GB), Bulk
+       3 h 21 min (35.5 GB). Copies: Heavy median ~1.5 (0.41-81.6), Bulk
+       median ~5 (0.01-95). Outliers: MAG 457 81.6 / 95 copies (16S at
+       748x / 3050x against MAG depth ~9x / ~32x), 236 34 / 51, 1534 13 /
+       48, 463 1.4 / 35.5; Bulk 1609 at 0.01 (variable/conserved ratio
+       0.2). Likely 16S shared by several genomes, or linked to the wrong
+       MAG; to check.
+     - `<prefix>_unpolished_all.fasta` is written but not published: not
+       a declared output of LINK_16S.
+     - Scratch after the run: 677,706 inodes of the 693,000 soft limit
+       (work dir 398k, slice work dir 256k).
    - Setup: a full run from raw reads would take days, so the first 50 M
      pairs of Bulk and Heavy went through the whole pipeline (fork, SILVA
      144 NR99 at 99%, `/scratch/u71/$USER/markermag_slice/`). The question
