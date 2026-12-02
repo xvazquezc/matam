@@ -851,7 +851,12 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
      MarkerMAG link/get_cp_num `-tmp_dir` (link's FASTA copies of the
      reads, samtools sort's files, read subsets), MarkerMAG-nf `--tmp_dir`
      to MATAM_ASSEMBLE, LINK_16S and GET_CP_NUM. On Gadi, `$PBS_JOBFS`
-     with `-l jobfs` per task (200 / 400 / 100 GB). MATAM_FILTER and
+     with `-l jobfs` per task (200 / 400 / 100 GB). First resume failed
+     in seconds (exit 127, 0 SU): a `-l` in `clusterOptions` makes
+     Nextflow's PBS Pro executor drop its own `-l ncpus,mem,storage` line,
+     so jobs got 1 CPU, 500 MB and no /g/data (conda env not found). The
+     config now gives the whole line (`ncpus=${task.cpus},mem=...,jobfs=...,
+     storage=...`); resubmitted as head job 185750777. MATAM_FILTER and
      MATAM_MAP_16S left unchanged: no large working files (~20 MB), and a
      changed command would make Nextflow rerun the finished filters.
    - Full run: `submit_full.sh` queues the head job and two follow-ups
