@@ -881,12 +881,77 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
        median ~5 (0.01-95). Outliers: MAG 457 81.6 / 95 copies (16S at
        748x / 3050x against MAG depth ~9x / ~32x), 236 34 / 51, 1534 13 /
        48, 463 1.4 / 35.5; Bulk 1609 at 0.01 (variable/conserved ratio
-       0.2). Likely 16S shared by several genomes, or linked to the wrong
-       MAG; to check.
+       0.2).
      - `<prefix>_unpolished_all.fasta` is written but not published: not
        a declared output of LINK_16S.
      - Scratch after the run: 677,706 inodes of the 693,000 soft limit
-       (work dir 398k, slice work dir 256k).
+       (work dir 398k, slice work dir 256k); slice work dir deleted
+       (421,309 after).
+   - **Copy-number outliers (2026-12-03),** from link's candidate tables,
+     barrnap on the MAGs, and the get_cp_num tables (scripts and tables in
+     Gadi `/scratch/u71/xc3587/outliers/`). Four causes, often together:
+     - MAGs not dereplicated: 222 of the 289 MAGs fall in 92 groups of 2-3 at
+       >= 99% ANI (FracMinHash k=21), consecutive IDs with contigs from the
+       S1/S2/S3 assemblies (e.g. 456/457/458, 36/37/38, 462/463). Reads split
+       among the copies, so each MAG's depth is 1/2-1/3 of the genome's and
+       its copies 2-3 times too high; linking reads split too (36 and 38: 679
+       and 677 read pairs to the same 16S).
+     - Wrong 16S: 457 (82 / 95 copies) is linked through its own 16S (a
+       complete one, 1343-2910 of a 55 kb contig, after a partial 23S): the
+       "linking" reads lie inside the 16S's conserved regions (781 / 797 bp
+       matched on each side, no read at either end; link accepts >= 750 bp
+       matched without the ends, `link_16s.py:3072`). The linked 16S is only
+       90.7 / 92.3% identical to the MAG's own, and is the most abundant 16S
+       (740x / 2600x against MAG depth 9x / 32x). Likewise Bulk 463
+       (35.5 copies): its 16S is 91.4% identical to the MAG's own (another
+       contig), linked through a contig end at 3735x. Of 37 MAGs with a 16S
+       >= 1000 bp, the ones whose own 16S matches the linked one at >= 99%
+       give 1.2-1.4 copies in Heavy (38, 41, 89, 249) and 2.6-3.2 in Bulk
+       (36, 40, 89, 244, 249, 428): about twice as many in Bulk for the
+       same MAG (89, 249), not explained yet.
+     - Ambiguous links: one 16S has similar read counts to several MAGs of
+       the same group (236, 422, 455, 462, 463, 1534, GC 67-71%; e.g. Bulk
+       16S_6081: 236 and 422 both 19 read pairs; Heavy 16S_2965: 422 36, 236
+       20, 1534 18), each through a contig end. The 16S's coverage is that of
+       the group: 236 34 / 51, 1534 13 / 48, 455 9 / 25, 422 14 (Bulk).
+     - Copy number from the "linked" 16S coverage: when the variable/conserved
+       ratios of both coverages are in 0.85-1.15 the larger is used, else the
+       one nearer 1 (`get_cp_num.py:1725-1745`). Bulk 643: linked 798x (0.94)
+       vs all 68x (0.58): 19 copies, 1.75 with all; Bulk 164: 15.9, 1.3 with
+       all (Heavy: 1.4 and 0.41).
+     - Copies of the same MAG differ between Heavy and Bulk (often with a
+       different linked 16S): 463 1.4 / 35.5, 643 1.4 / 19, 164 0.41 / 15.9,
+       422 1.3 / 14.2, 709 4.5 / 0.78; consistent for e.g. 1122 (4.9 / 5.2),
+       229, 626, 198.
+     - Low end: Bulk 1609 (0.01: variable/conserved 0.02-0.2, the 16S's
+       variable regions barely covered, likely a misassembled 16S), 427
+       (0.07), 890 (0.19).
+   - Outputs published (MarkerMAG-nf, 2026-12-03): MATAM 16S reads and logs,
+     each subset's scaffolds, the combined assemblies, barrnap gff, link's
+     plots and Tablet profiles, link's candidate tables, get_cp_num's
+     tables, GC bias and log; new LINK_CANDIDATES: every candidate linkage
+     and what became of it, every 16S's status, linked and near-miss 16S
+     FASTA (Heavy: 31 linked, 23 near miss, 30 only failed-QC candidates, 29
+     none, 377 under 1200 bp; Bulk: 58, 43, 59, 102, 1029). Adding outputs
+     and publishDir keeps the cache (checked): a resume publishes them and
+     runs only LINK_CANDIDATES.
+   - The MAG collection is known to be unclean (not dereplicated, rogue
+     contigs not removed, low-completeness MAGs kept); no rerun for now.
+   - Linkage warnings (LINK_CANDIDATES, `<sample>_linkage_warnings.tsv`,
+     and per 16S in `<sample>_16S_status.tsv`):
+     - `multi_MAG(n)`: any 16S matching >= 2 MAGs (candidates past link's
+       read checks, any round). Heavy 18 of 31 linkages, Bulk 36 of 58
+       (29 and 54 counting candidates that failed the read checks).
+     - `divergent_from_MAG_16S`: the MAG's own 16S (barrnap, >= 500 bp) on a
+       contig >= `--own_16s_min_ctg_len` (10 kb: a full rRNA operon is ~5 kb,
+       a shorter contig is mostly rRNA and easily misbinned) is < 99%
+       (`--max_16s_div`) identical to the linked 16S (blastn -task blastn,
+       longest alignment over >= half of the MAG's 16S); shorter contigs: a
+       note. Heavy 6 (149, 457, 462, 463, 709, 88), Bulk 9 (adds 177, 427,
+       890); notes for 361 and 329 (16S on 9.3 kb contigs). Of the 38 MAG
+       16S >= 1000 bp, 27 are on contigs >= 20 kb. megablast missed full
+       alignments (890: 99.0% over 1046 bp, 91.9% over the whole 1283 bp).
+       2-3 s per sample.
    - Setup: a full run from raw reads would take days, so the first 50 M
      pairs of Bulk and Heavy went through the whole pipeline (fork, SILVA
      144 NR99 at 99%, `/scratch/u71/$USER/markermag_slice/`). The question
