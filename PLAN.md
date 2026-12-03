@@ -964,6 +964,15 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
      gene at 1000x gives MAG depth 10.0 (218.31 with the old comparison).
      GET_CP_NUM's script is unchanged, so Nextflow does not rerun it by
      itself: its two task directories have to be moved away first.
+     - Rerun 2026-12-03 (old dirs kept as `*.old`): GET_CP_NUM Heavy 3 h 3 min
+       (19 GB peak), Bulk 3 h 22 min (36 GB); LINK_CANDIDATES 2 min each.
+       The effect is small: MAG depth within 3% (457: 9.17 to 8.90, Bulk
+       31.5 to 30.8), median change in copies 0; normalised copies of
+       high-GC MAGs up 3-18% (Bulk 329 8.1 to 9.5, 149 8.9 to 9.9, 463 35.5
+       to 37.9, 249 2.6 to 3.0, 462 0.49 to 0.57; Heavy 462 3.35 to 3.45).
+       rRNA genes are ~0.1% of a MAG (207 MAGs, 386 genes, 209 kb), so few
+       windows are left out. The outliers stay (457 84 / 98, 236 34 / 51,
+       1534 13 / 48): they come from linkage and the unclean MAGs, not this.
    - Setup: a full run from raw reads would take days, so the first 50 M
      pairs of Bulk and Heavy went through the whole pipeline (fork, SILVA
      144 NR99 at 99%, `/scratch/u71/$USER/markermag_slice/`). The question
