@@ -952,6 +952,18 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
        16S >= 1000 bp, 27 are on contigs >= 20 kb. megablast missed full
        alignments (890: 99.0% over 1046 bp, 91.9% over the whole 1283 bp).
        2-3 s per sample.
+   - GC-bias bug (original MarkerMAG, 9c5cbe3, 2022), fixed 2026-12-03: the
+     MAG windows on rRNA genes (barrnap, from 100 bp before each gene to its
+     end) were meant to be left out of MAG depth and GC bias, but the window
+     loop looked up `str(position)` in a set of int positions, so none was
+     (`get_cp_num.py`, now `read_regions_to_ignore` and an int comparison).
+     Affects the MAG depth slightly and the normalised copy number more: it
+     divides by the depth in the 16S's GC bin over the MAG's, and in a
+     high-GC MAG the 16S's bin is sparse (Bulk 149, GC 70%: 3,963 windows at
+     56% against 193,448 at 70%). Test: a 2 kb contig at 10x with an rRNA
+     gene at 1000x gives MAG depth 10.0 (218.31 with the old comparison).
+     GET_CP_NUM's script is unchanged, so Nextflow does not rerun it by
+     itself: its two task directories have to be moved away first.
    - Setup: a full run from raw reads would take days, so the first 50 M
      pairs of Bulk and Heavy went through the whole pipeline (fork, SILVA
      144 NR99 at 99%, `/scratch/u71/$USER/markermag_slice/`). The question
