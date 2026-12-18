@@ -973,6 +973,34 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
        rRNA genes are ~0.1% of a MAG (207 MAGs, 386 genes, 209 kb), so few
        windows are left out. The outliers stay (457 84 / 98, 236 34 / 51,
        1534 13 / 48): they come from linkage and the unclean MAGs, not this.
+   - 16S scaffolds and MAGs with their 16S (2026-12-18, LINK_CANDIDATES,
+     `bin/markermag_scaffold_16s.py`): each linked 16S (multi-MAG and
+     divergent too) is joined to the contig(s) link found it on, at the end
+     link's linking reads point to (the `_cbd.fa` headers in link's Tablet
+     folders). Joins: an overlap (>= 25 bp, >= 95%), else the reads across
+     the join (bowtie2 --local, consensus of the clipped parts, read names
+     unchanged), else N sized from the read pairs (insert size from link's
+     reads-to-16S SAM; 100 N if none: `join_not_confirmed`). A 16S part
+     link removed from a contig end is put back if it overlaps the linked
+     16S; ends alike but not overlapping (blastn) give
+     `contig_end_16S_differs`. One contig at each 16S end: contig-16S-contig;
+     contigs sharing an end each get a copy. Round 2 puts the mini-assembly
+     between. Placements: `scaffolded`, `already_in_MAG` (reads inside the
+     contig and the MAG's own 16S is the linked one: MAG unchanged),
+     `conflict_with_MAG_16S`, `unplaced` (the last two: the 16S added as its
+     own record). Trusted: no warning, scaffolded or already in the MAG.
+     Outputs: `<sample>_16S_scaffolds.tsv`, `<sample>_MAGs_with_16S/{all,
+     trusted}/`, `Placement`/`Trusted` in the status and warnings tables;
+     and `16S/` (RECONSTRUCTED_16S: all reconstructed 16S, the >=
+     `--min_16s_len` set and a length/barrnap table, also with
+     `--reconstruct_only`). Heavy (local, from the Gadi outputs, 5 s):
+     scaffolded 22, already_in_MAG 4 (38, 41, 89, 249),
+     conflict_with_MAG_16S 5 (88, 149, 457, 462, 463); trusted 10. Most
+     joins are exact overlaps of 36-882 bp; 1122 closed by reads; 361 is
+     contig-16S-contig; `contig_end_16S_differs` 236, 1534, 165 (the
+     contig ends hold another 16S start, 86-88% identical);
+     `join_not_confirmed` 1534, 236, 458, 95. MarkerMAG-nf suite 87 passed.
+     Gadi rerun pending (LINK_CANDIDATES and RECONSTRUCTED_16S only).
    - Setup: a full run from raw reads would take days, so the first 50 M
      pairs of Bulk and Heavy went through the whole pipeline (fork, SILVA
      144 NR99 at 99%, `/scratch/u71/$USER/markermag_slice/`). The question
