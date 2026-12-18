@@ -1000,7 +1000,21 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
      contig-16S-contig; `contig_end_16S_differs` 236, 1534, 165 (the
      contig ends hold another 16S start, 86-88% identical);
      `join_not_confirmed` 1534, 236, 458, 95. MarkerMAG-nf suite 87 passed.
-     Gadi rerun pending (LINK_CANDIDATES and RECONSTRUCTED_16S only).
+     Gadi rerun on the test set stopped (2026-12-18): the real dataset
+     comes next.
+   - Real dataset (2026-12-18): `samplesheet_markermag.csv` (QC reads
+     `reads/qc/<sample>-R1/R2.trim.fastq.gz`, original Illumina names;
+     MAGs `refine1-bins/all_sel`, 309). The runs so far used the test set
+     (`markermag/<sample>_R1/R2.fastq`, the same reads renamed
+     `<sample>_<n>.1`; `selbins`, 289 MAGs). Run folder
+     `/g/data/u71/xabi/ferrari/dnasip/markermag_nf_qc` (work on scratch).
+     - Bug fixed first: link chose FASTQ-to-FASTA conversion by extension,
+       so `.fastq.gz` reads went unconverted to `bowtie2 -f` and link's
+       FASTA parsers. The format now comes from the content and gzipped
+       reads get a plain FASTA copy. The copy keeps each read ID and leaves
+       out the comment (`1:N:0:<index>`, unused): with the long Illumina
+       names the copies would be ~340 GB for Heavy against LINK_16S's
+       400 GB jobfs (the test set's took 244 GB); ~300 GB without.
    - Setup: a full run from raw reads would take days, so the first 50 M
      pairs of Bulk and Heavy went through the whole pipeline (fork, SILVA
      144 NR99 at 99%, `/scratch/u71/$USER/markermag_slice/`). The question
