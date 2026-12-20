@@ -62,12 +62,34 @@ def logged_call(command, verbose=False, pipefail=True):
     return process.wait()
 
 
+class CommandFailed(Exception):
+    """A failed command, raised in place of SystemExit where SystemExit would
+    hang a multiprocessing pool; carries the exit status to exit with."""
+
+    def __init__(self, status):
+        super().__init__(status)
+        self.status = status
+
+
+def exit_status(returncode):
+    """The shell's exit status for a return code: a command killed by signal N
+    (Popen gives -N) is 128 + N, e.g. 137 for SIGKILL (out of memory)."""
+    return 128 - returncode if returncode < 0 else returncode
+
+
 def logged_check_call(command, verbose=False, pipefail=True):
     """
-    A logged version of subprocess.check_call
+    A logged version of subprocess.check_call. On failure, exits with the
+    command's exit status (137 when it was killed, e.g. out of memory), so a
+    workflow manager can tell a kill from an error and retry with more memory.
     """
     returncode = logged_call(command, verbose=verbose, pipefail=pipefail)
     if returncode != 0:
+        status = exit_status(returncode)
         logger.info('CMD: {0}'.format(command))
-        logger.fatal('The last command returns a non-zero return code: %s' % returncode)
-        sys.exit('Non-zero return code')
+        logger.fatal('The last command returns a non-zero return code: %s' % status)
+        if status > 128:
+            logger.fatal('It was killed by signal %d%s' % (
+                status - 128, ' (SIGKILL: out of memory?)' if status == 137 else ''))
+        sys.stderr.write('Non-zero return code\n')
+        sys.exit(status if 0 < status < 256 else 1)

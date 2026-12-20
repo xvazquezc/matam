@@ -13,6 +13,7 @@ from fastq_utils import is_same_pair, read_fastq_file_handle
 from pe_tables import load_read_components
 
 from assembler_factory import AssemblerFactory
+from runner import CommandFailed
 
 logger = logging.getLogger(__name__)
 
@@ -264,7 +265,9 @@ def assemble_component(assembler_name, forward_fastq, reverse_fastq, workdir,
                 logger.warning("0 length contigs from reads component: %s" % forward_fastq)
     except SystemExit as se:
         logger.fatal('MATAM failed to assemble component: %s', forward_fastq)
-        raise Exception # SystemExit cause the pool to hang, prefer a generic exception instead
+        # SystemExit would hang the pool: a plain exception that keeps the
+        # exit status (137 if the assembler was killed).
+        raise CommandFailed(se.code if isinstance(se.code, int) and se.code else 1)
 
     return fasta_file
 

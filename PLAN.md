@@ -1015,6 +1015,22 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
        out the comment (`1:N:0:<index>`, unused): with the long Illumina
        names the copies would be ~340 GB for Heavy against LINK_16S's
        400 GB jobfs (the test set's took 244 GB); ~300 GB without.
+     - First run (head job 187114531, 2026-12-18): both MATAM_FILTER
+       tasks were killed at their 24 GB after ~2 h, while SortMeRNA was
+       still reading the input (its kvdb still empty). On the test set the
+       same step took 15-19 h and peaked at 20-22 GB. Test job 187258337:
+       the first 5 M Heavy pairs gzipped vs plain, original vs short names,
+       to tell whether gzip or the names cost the memory.
+     - MATAM_FILTER memory doubled: 2 x (matam_mem_mb + 4 GB per attempt),
+       48 / 56 / 64 GB (within 4 GB per CPU at 16 CPUs).
+     - The tasks were not retried: Nextflow retries exit 137 (killed), but
+       MATAM's `runner.logged_check_call` exited 1 for any failure. It now
+       exits with the command's status (137 when killed; Popen's -N becomes
+       128 + N); a failed component assembly in the pool raises
+       `runner.CommandFailed` with that status, and `matam_assembly.py`
+       exits with it. The MarkerMAG-nf MATAM wrappers map a killed MATAM
+       (-9) to 137 too (it was `sys.exit(-9)`, status 247). MATAM suite
+       537 passed; MarkerMAG-nf 89.
    - Setup: a full run from raw reads would take days, so the first 50 M
      pairs of Bulk and Heavy went through the whole pipeline (fork, SILVA
      144 NR99 at 99%, `/scratch/u71/$USER/markermag_slice/`). The question

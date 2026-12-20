@@ -42,7 +42,8 @@ class FakeAssembler:
 
     def run(self):
         if self.fail:
-            sys.exit('assembler failed')
+            # an int: the exit status (runner.logged_check_call's on a kill)
+            sys.exit(self.fail if type(self.fail) is int else 'assembler failed')
         fasta = self.tmp_path / 'assembly{}.fasta'.format(len(self.builds))
         fasta.write_text(self.outputs[len(self.builds) - 1])
         return str(fasta)
@@ -111,6 +112,19 @@ def test_assembler_exit_becomes_an_exception(reads, tmp_path, fake):
     with pytest.raises(Exception) as info:
         assemble(reads, tmp_path)
     assert not isinstance(info.value, SystemExit)
+
+
+def test_a_killed_assembler_keeps_its_exit_status(reads, tmp_path, fake):
+    """Out of memory (137) reaches matam_assembly's exit, so the job can be
+    retried with more memory; other failures exit 1."""
+    fake(fail=137)
+    with pytest.raises(components_assembly.CommandFailed) as info:
+        assemble(reads, tmp_path)
+    assert info.value.status == 137
+    fake(fail=True)
+    with pytest.raises(components_assembly.CommandFailed) as info:
+        assemble(reads, tmp_path)
+    assert info.value.status == 1
 
 
 def test_coverage_is_read_nucleotides_over_contig_nucleotides(tmp_path):

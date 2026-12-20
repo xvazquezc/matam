@@ -28,6 +28,35 @@ def test_check_call_exits_on_a_failure_inside_a_pipeline():
         runner.logged_check_call('false | cat')
 
 
+def test_check_call_exits_with_the_commands_status():
+    with pytest.raises(SystemExit) as error:
+        runner.logged_check_call('exit 3')
+    assert error.value.code == 3
+
+
+@pytest.mark.parametrize('command', [
+    "sh -c 'kill -9 $$'",   # the command killed (as by the OOM killer): bash gives 137
+    'kill -9 $$',           # the shell itself killed: Popen gives -9
+])
+def test_a_killed_command_exits_137_so_it_can_be_retried_with_more_memory(command):
+    with pytest.raises(SystemExit) as error:
+        runner.logged_check_call(command)
+    assert error.value.code == 137
+
+
+def test_exit_status_of_a_signal():
+    assert runner.exit_status(-9) == 137
+    assert runner.exit_status(-15) == 143
+    assert runner.exit_status(2) == 2
+
+
+def test_command_failed_keeps_its_status_across_processes():
+    import pickle
+    failed = pickle.loads(pickle.dumps(runner.CommandFailed(137)))
+    assert isinstance(failed, Exception) and not isinstance(failed, SystemExit)
+    assert failed.status == 137
+
+
 class SlowFirstHandler(logging.Handler):
     """Collects messages; the first one is slow, as a busy log handler can be."""
 

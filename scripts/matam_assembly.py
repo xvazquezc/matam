@@ -1942,6 +1942,10 @@ if __name__ == '__main__':
     exit_code = 0
 
     # cProfile.run('main()')
-    exit_code = main()
+    try:
+        exit_code = main()
+    except runner.CommandFailed as failed:
+        # a command failed in a worker process: exit with its status
+        sys.exit(failed.status)
 
     exit(exit_code)
