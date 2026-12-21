@@ -1022,7 +1022,18 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
        the first 5 M Heavy pairs gzipped vs plain, original vs short names,
        to tell whether gzip or the names cost the memory.
      - MATAM_FILTER memory doubled: 2 x (matam_mem_mb + 4 GB per attempt),
-       48 / 56 / 64 GB (within 4 GB per CPU at 16 CPUs).
+       48 / 56 / 64 GB (within 4 GB per CPU at 16 CPUs); then set to
+       96 / 120 / 168 GB after the scaling test (job 187258852, first Heavy
+       pairs, 16 threads, peak RSS): plain 5 M 15.2 GB, plain 20 M 15.2 GB,
+       gzipped 5 M 15.7 GB, gzipped 20 M 16.3 GB; while aligning, plain 14.5 GB at 5 and 20 M,
+       gzipped 14.9 and 15.6 GB. SortMeRNA 7.1.0 holds the SILVA index
+       (~14.5 GB) and, for gzipped reads only, ~0.046 GB per million pairs,
+       allocated when it loads them (flat while aligning): ~52 GB for Heavy
+       (~790 M pairs), ~48 GB for Bulk. gzip costs ~5% in time. Decompressing
+       the reads as a step is not an option (user decision): memory instead.
+       Gadi's job memory also counts the page cache (test job: 51 GB used,
+       SortMeRNA 16 GB). Rerun 2026-12-21: head job 187262143 (the memory
+       also set in the run's `gadi_fork.config` until the clone is pulled).
      - The tasks were not retried: Nextflow retries exit 137 (killed), but
        MATAM's `runner.logged_check_call` exited 1 for any failure. It now
        exits with the command's status (137 when killed; Popen's -N becomes
