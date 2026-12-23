@@ -1034,6 +1034,22 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
        Gadi's job memory also counts the page cache (test job: 51 GB used,
        SortMeRNA 16 GB). Rerun 2026-12-21: head job 187262143 (the memory
        also set in the run's `gadi_fork.config` until the clone is pulled).
+     - With 96 GB, MATAM_FILTER (Heavy 53 GB, Bulk 41 GB), the assemblies,
+       clustering and polishing finished; LINK_16S (both samples) then
+       failed with "Disk quota exceeded": u71's scratch was at its inode
+       limit (727,650). link drew a read folder (~6 files: reads, joined
+       reference, SAM, Tablet file) for every round-2 candidate (mini-
+       assembly to contig end, mini-assembly to 16S) and then copied the
+       final linkages' ones to `<p>_linkage_visualization_rd2`; the others
+       stayed in `<p>_rd2_wd/vis_folder_mini_to_*` (never published or read).
+       At the failure Heavy had >= 64 k files, Bulk >= 82 k, both partway.
+       The test-set run did the same (its work folder: 401,500 inodes,
+       removed). Fixed in link: round 2 draws only the candidates behind
+       the final linkages (link already has them; `-vis_all` draws all),
+       and removes the drawing folders at the end (unless `-keep_tmp` or
+       `-vis_all`). The published folders are unchanged (test: old and new
+       drawing give identical trees). Published link output is small
+       (test set: Heavy 330 files), so gdata is not at risk.
      - The tasks were not retried: Nextflow retries exit 137 (killed), but
        MATAM's `runner.logged_check_call` exited 1 for any failure. It now
        exits with the command's status (137 when killed; Popen's -N becomes
