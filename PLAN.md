@@ -1034,7 +1034,7 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
        Gadi's job memory also counts the page cache (test job: 51 GB used,
        SortMeRNA 16 GB). Rerun 2026-12-21: head job 187262143 (the memory
        also set in the run's `gadi_fork.config` until the clone is pulled).
-     - With 96 GB, MATAM_FILTER (Heavy 53 GB, Bulk 41 GB), the assemblies,
+     - With 96 GB, MATAM_FILTER (PBS: Heavy 63.6 GB, Bulk 62.5 GB), the assemblies,
        clustering and polishing finished; LINK_16S (both samples) then
        failed with "Disk quota exceeded": u71's scratch was at its inode
        limit (727,650). link drew a read folder (~6 files: reads, joined
@@ -1054,8 +1054,17 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
        the assemblies from cache). LINK_16S 11 h 25 min (Heavy) / 11 h 35 min
        (Bulk), GET_CP_NUM ~4 h 25 min each, LINK_CANDIDATES ~3 min. u71
        scratch inodes 24 k -> 33 k (was over 727 k). MATAM_FILTER: Heavy
-       19 h 9 min, Bulk 17 h 4 min, peak RSS 30.7 / 28 GB (Nextflow; PBS
-       counted 53 / 41 GB with the page cache).
+       19 h 9 min, Bulk 17 h 4 min, peak RSS 30.7 / 28 GiB (Nextflow; PBS
+       counted 63.6 / 62.5 GB for the whole job with the page cache; 53 /
+       41 GB, noted before, were mid-run readings). The tasks read 527 /
+       483 GB (rchar). The 24 GB attempts were killed at 24.0 GB used.
+       SU: normal charges max(ncpus, mem / 4 GB), so 96 GB with 16 CPUs
+       bills as 24 CPUs (Bulk 816 SU, Heavy 916); 64 GB would bill as the
+       16 CPUs (about 1/3 less). Set to 64 / 96 / 172 GB by attempt
+       (2026-12-24, user decision; MarkerMAG-nf conf/base.config and the
+       all_sel run's `gadi_fork.config`). Not tested yet: if the page cache
+       counts towards the 64 GB limit, the first attempt dies partway and
+       retries at 96 GB.
        - Heavy: 490 16S (113 >= 1200 bp; as the test set, same reads), 40
          linkages (37 Rd1, 3 Rd2) to 40 MAGs (test set with 289 MAGs: 31);
          16S status: linked 40, near_miss 30, failed_QC_only 28,
