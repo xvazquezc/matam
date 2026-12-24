@@ -1070,8 +1070,18 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
          multi_MAG 33, contig_end_16S_differs 8, divergent_from_MAG_16S 4,
          join_not_confirmed 3.
        - Joins: mostly exact overlaps; closed by reads Bulk 17, Heavy 5;
-         10 N where the pairs put the ends overlapping but no overlap was
-         found (Bulk 9, Heavy 4: worth a look).
+         10 N joins Heavy 5, Bulk 12: a different 16S copy on the contig end
+         (already contig_end_16S_differs: Heavy 2, Bulk 3), an expected
+         overlap missing with no other explanation (Heavy bin_179 -789 bp,
+         bin_368_1 -114; Bulk bin_1259 -113 and -58, bin_302_1 -122,
+         bin_452 -616: the four Bulk ones were trusted), or a small gap the
+         read extensions almost close (-27 to +105 bp).
+       - New warning expected_overlap_not_found (LINK_CANDIDATES): the pairs
+         across a join put the ends overlapping by >= 50 bp (gap estimate
+         <= -50) but neither the sequences nor the reads overlap: the
+         sequences contradict the pairs. Small negative estimates (pair
+         noise) are left alone. Tests: 200 bp of junk at the contig end
+         warns, 30 bp does not. MarkerMAG-nf suite 94 passed.
      - The tasks were not retried: Nextflow retries exit 137 (killed), but
        MATAM's `runner.logged_check_call` exited 1 for any failure. It now
        exits with the command's status (137 when killed; Popen's -N becomes
