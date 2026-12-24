@@ -1082,6 +1082,13 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
          sequences contradict the pairs. Small negative estimates (pair
          noise) are left alone. Tests: 200 bp of junk at the contig end
          warns, 30 bp does not. MarkerMAG-nf suite 94 passed.
+       - Rerun (2026-12-24, a17d9f8, resume; only LINK_CANDIDATES reran,
+         ~4 min): expected_overlap_not_found on Heavy 4 linkages (bin_179,
+         bin_368_1, bin_398_2, bin_599; all already untrusted, trusted
+         linkages stay 15, MAGs trusted 15) and Bulk 6 (bin_1259,
+         bin_302_1, bin_452 newly untrusted; bin_398_2, bin_63_1, bin_98
+         already were): trusted linkages 35 -> 32, MAGs_with_16S/trusted
+         34 -> 31 (all 75).
      - The tasks were not retried: Nextflow retries exit 137 (killed), but
        MATAM's `runner.logged_check_call` exited 1 for any failure. It now
        exits with the command's status (137 when killed; Popen's -N becomes
