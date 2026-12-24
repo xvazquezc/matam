@@ -1050,6 +1050,28 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
        `-vis_all`). The published folders are unchanged (test: old and new
        drawing give identical trees). Published link output is small
        (test set: Heavy 330 files), so gdata is not at risk.
+     - Completed 2026-12-24 (head job 187476456, exit 0; MATAM_FILTER and
+       the assemblies from cache). LINK_16S 11 h 25 min (Heavy) / 11 h 35 min
+       (Bulk), GET_CP_NUM ~4 h 25 min each, LINK_CANDIDATES ~3 min. u71
+       scratch inodes 24 k -> 33 k (was over 727 k). MATAM_FILTER: Heavy
+       19 h 9 min, Bulk 17 h 4 min, peak RSS 30.7 / 28 GB (Nextflow; PBS
+       counted 53 / 41 GB with the page cache).
+       - Heavy: 490 16S (113 >= 1200 bp; as the test set, same reads), 40
+         linkages (37 Rd1, 3 Rd2) to 40 MAGs (test set with 289 MAGs: 31);
+         16S status: linked 40, near_miss 30, failed_QC_only 28,
+         no_candidate 15. Placements: scaffolded 37, already_in_MAG 3;
+         trusted 15 (MAGs_with_16S: all 40, trusted 15). Warnings:
+         multi_MAG 19, contig_end_16S_differs 7, divergent_from_MAG_16S 3,
+         join_not_confirmed 3.
+       - Bulk: 1,291 16S (262 >= 1200 bp), 76 linkages (62 Rd1, 14 Rd2) to
+         75 MAGs; linked 76, near_miss 51, failed_QC_only 63, no_candidate
+         72. Placements: scaffolded 67, already_in_MAG 5, unplaced 4;
+         trusted 35 (MAGs_with_16S: all 75, trusted 34). Warnings:
+         multi_MAG 33, contig_end_16S_differs 8, divergent_from_MAG_16S 4,
+         join_not_confirmed 3.
+       - Joins: mostly exact overlaps; closed by reads Bulk 17, Heavy 5;
+         10 N where the pairs put the ends overlapping but no overlap was
+         found (Bulk 9, Heavy 4: worth a look).
      - The tasks were not retried: Nextflow retries exit 137 (killed), but
        MATAM's `runner.logged_check_call` exited 1 for any failure. It now
        exits with the command's status (137 when killed; Popen's -N becomes
