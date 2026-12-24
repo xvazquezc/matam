@@ -1089,6 +1089,41 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
          bin_302_1, bin_452 newly untrusted; bin_398_2, bin_63_1, bin_98
          already were): trusted linkages 35 -> 32, MAGs_with_16S/trusted
          34 -> 31 (all 75).
+       - link's 750 bp rule (round 1: each side passes with reads at the
+         end OR >= 750 bp matched): 3 Heavy / 5 Bulk final linkages pass
+         only through it (bin_32, bin_146, bin_35; Bulk also bin_499_1,
+         bin_127). All are reads inside a contig carrying a full barrnap
+         16S that is >= 99.3% identical to the linked one (already_in_MAG,
+         trusted): correct. The 457 test-run case (own 16S 91% identical)
+         is now divergent_from_MAG_16S. Safety net added:
+         internal_link_without_16S (round 1, no scaffold, Linked_to_ctg_end
+         False in linkages_QC.txt for every contig, and none has a barrnap
+         16S >= --own_16s_min_len): 0 linkages in all_sel. Based on the QC
+         flag, not on link's Tablet cbd file: Bulk bin_13_1 and bin_25
+         reach the contig ends in QC but link drew no joined file (median
+         read position > 200 bp from the end), so the scaffolds table says
+         "reads in the middle" and they stay unplaced. MarkerMAG-nf suite
+         97 passed (now 101 with the barrnap change below).
+       - barrnap runs with defaults (--kingdom bac) everywhere: POLISH_16S
+         (keeps only its 16S calls, trimmed to them), link on the MAGs,
+         get_cp_num. On the 144 archaeal 16S in MarkerMAG's
+         SILVA_16S_order.fasta, bac and arc models both call all 144; call
+         lengths are close (arc minus bac: median +18 bp) but either model
+         cuts a few short by > 100 bp (bac 3, by 650-790 bp; arc 2, by 185
+         and 703 bp). Calls covering >= 90% of the sequence: bac 119, arc
+         123, longer of the two 124.
+       - Changed (MarkerMAG/barrnap_utils.py, so POLISH_16S, link's MAG
+         calls, get_cp_num and barrnap_16s all get it): barrnap runs with
+         --kingdom bac and arc; of the calls of one rRNA (same Name) on one
+         sequence that overlap, directly or through others, the longest is
+         kept (tie: bac), so a whole gene wins over the other model's
+         pieces. GFF gets kingdom=bac/arc; the -o FASTA is barrnap's own
+         record from the kept call's model; the log has both runs. Tests:
+         fake barrnap splitting the gene in either model, merge rules
+         (pieces, separate genes, other rRNA, tie), and real barrnap on
+         SILVA AB364919 (bac 849 bp -> kept arc call > 1500 bp). Suite 101
+         passed. Needs the pip reinstall on Gadi; Nextflow does not see
+         package changes, so resumed runs keep their cached POLISH_16S.
      - The tasks were not retried: Nextflow retries exit 137 (killed), but
        MATAM's `runner.logged_check_call` exited 1 for any failure. It now
        exits with the command's status (137 when killed; Popen's -N becomes
