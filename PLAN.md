@@ -1141,6 +1141,12 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
          longest call crosses 1200 bp, so link's 16S set is the same but for
          a few bp at the ends (the archaeal 16S Bulk_subsample_100_8983 and
          _50_6777: 1442 -> 1449). No all_sel rerun.
+       - Asgard test (Loki genome, 5.3 Mb, one contig; /g/data/u71/xabi/
+         loki-genome.fasta, report loki-genome.barrnap_bac_arc.txt): two
+         operons. 16S: bac 1489 bp, arc 1495 bp (both copies); 23S: bac
+         2887 bp, arc 3102 bp (bac misses ~210 bp at one end); no 5S by
+         either; no split genes. Merge keeps arc for all four.
+         Gadi installed at 25c80cb (2026-12-24).
      - The tasks were not retried: Nextflow retries exit 137 (killed), but
        MATAM's `runner.logged_check_call` exited 1 for any failure. It now
        exits with the command's status (137 when killed; Popen's -N becomes
