@@ -1124,6 +1124,23 @@ by taxon after the QNAME sort: shards 0 and 40 of *mixed* took 118 s and 53 s.
          SILVA AB364919 (bac 849 bp -> kept arc call > 1500 bp). Suite 101
          passed. Needs the pip reinstall on Gadi; Nextflow does not see
          package changes, so resumed runs keep their cached POLISH_16S.
+       - Checked on all_sel (PBS, old bac-only GFFs of the run vs the new
+         merge; report in all_sel-markermag-nf/logs/
+         barrnap_bac_vs_bac+arc_compare.txt). The first rule (single
+         longest call) lost half of genes the bac model split in two
+         adjacent pieces when arc covered only one (Heavy_subsample_25_342:
+         2-664 + 665-1307 -> 2-666; 7 such). Rule changed: per overlapping
+         group, keep all calls of the model covering the most bases (tie:
+         fewer calls, then bac); arc's 5_8S_rRNA calls dropped (eukaryotic
+         model; hit inside bin_499_1's 23S). With it: archaeal MAGs (user's
+         list bin_1316_1, bin_2140_3, bin_499_1, bin_68_1, bin_68_2) unchanged
+         but bin_499_1 16S 1463 -> 1467 bp and 23S 2677 -> 2686 (arc); the
+         others have only 5S either way. Clustered 16S: Heavy 36 / Bulk 105
+         calls change, mostly 1-3 bp at the ends (arc model); 14 new partial
+         16S (402-678 bp) and 26 extended by > 20 bp, all < 1200 bp; no
+         longest call crosses 1200 bp, so link's 16S set is the same but for
+         a few bp at the ends (the archaeal 16S Bulk_subsample_100_8983 and
+         _50_6777: 1442 -> 1449). No all_sel rerun.
      - The tasks were not retried: Nextflow retries exit 137 (killed), but
        MATAM's `runner.logged_check_call` exited 1 for any failure. It now
        exits with the command's status (137 when killed; Popen's -N becomes
